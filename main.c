@@ -192,7 +192,7 @@ static void ipc_f_end(void)
 		case 0:
 		default:
 			while(deq(&kbd_queue, &i))
-			i_give_up();
+			yield();
 			
 			send_ipc(sender, 0, &i, sizeof(i), NULL, 0);
 			break;
@@ -211,7 +211,7 @@ void entry(void) {
 	do
 	{
 		console_tn = find_ipc_name("console");
-		i_give_up();
+		yield();
 	} while (console_tn.pid == INVALID_PID);
 	
 	/* Ok, create our ipc frontend */
