@@ -115,10 +115,10 @@ static void reboot(void)
 
 static void do_vc_switch(int tmp)
 {
-	int console;
+	int vc;
 	if((tmp >= KEY_F1 && tmp <= KEY_F10) || (tmp >= KEY_F11 && tmp <= KEY_F12)) {
-		console = tmp - KEY_F1;
-		send_ipc(get_console(), 2, &console, sizeof(int), NULL, 0);
+		vc = tmp - KEY_F1;
+		send_ipc(get_console(), 2, &vc, sizeof(int), NULL, 0);
 	}
 }
 
