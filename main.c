@@ -2,6 +2,9 @@
 #include "diag.h"
 #include "types.h"
 #include "io.h"
+#include "threads.h"
+
+#define KEYB_BUF_SIZE 64
 
 #define	LEFT_SHIFT	0x2A
 #define	RIGHT_SHIFT	0x36
@@ -11,6 +14,55 @@
 #define NUM_LOCK	0x45
 #define SCROLL_LOCK	0x46
 #define	DEL		0x53
+
+/* thanks to Chris Giese for the queue stuff :-)
+	http://my.execpc.com/~geezer */
+typedef struct	/* circular queue */
+{
+	unsigned char *data;
+	unsigned size, in_ptr, out_ptr;
+} queue_t;
+
+static unsigned char buf[KEYB_BUF_SIZE];
+static queue_t kbd_queue =
+{
+	buf,		/* .data */
+	KEYB_BUF_SIZE,	/* .size */
+	0, 0		/* .in_ptr, .out_ptr */
+};
+
+/*****************************************************************************
+returns 0 and sets 'data' if byte available,
+else returns -1
+*****************************************************************************/
+static int deq(queue_t *q, unsigned char *data)
+{
+/* if out_ptr reaches in_ptr, the queue is empty */
+	if(q->out_ptr == q->in_ptr)
+		return -1;
+	*data = q->data[q->out_ptr++];
+	if(q->out_ptr >= q->size)
+		q->out_ptr = 0;
+	return 0;
+}
+/*****************************************************************************
+returns 0 if byte stored in queue,
+else returns -1 if queue is full
+*****************************************************************************/
+static int inq(queue_t *q, unsigned char data)
+{
+	unsigned i;
+
+	i = q->in_ptr + 1;
+	if(i >= q->size)
+		i = 0;
+/* if in_ptr reaches out_ptr, the queue is full */
+	if(i == q->out_ptr)
+		return -1;
+	q->data[q->in_ptr] = data;
+	q->in_ptr = i;
+	return 0;
+}
 
 static const unsigned char l_map[] = {
 	0, 0x1B,
@@ -90,27 +142,49 @@ static unsigned char convert(unsigned int key)
 	return temp;
 }
 
-void entry(void) {
+static void ipc_f_end(void)
+{
+	/* someone fix the ipc names! :-) */
 	set_ipc_name("keyb");
-
-	u32 scan_code;
-	u8 temp;
+	
+	u8 i = 0;	
 	u32 code;
+	thread_num sender;
 	
-	print("keyb: ready & waiting\n");
-	
-  grab_ioports(0x60, 1);
-  
 	while(1) {
-		thread_num sender;
-		wait_for_irq(1);
-
-		scan_code = inportb(0x60);
-		temp = convert(scan_code);
+		receive_ipc(&sender, &code, NULL, 0, NULL, 0);
 		
-		if (temp) {
-			receive_ipc(&sender, &code, NULL, 0, NULL, 0);
-			send_ipc(sender, 0, &temp, sizeof(temp), NULL, 0);
+		switch(code) {
+		case 1:
+			/* TODO: load new charmap here */
+			break;
+		case 0:
+		default:
+			while(deq(&kbd_queue, &i))
+			i_give_up();
+			
+			send_ipc(sender, 0, &i, sizeof(i), NULL, 0);
+			break;
+		}
+		
+	}
+}
+
+void entry(void) {
+	u8 temp;
+	
+	/* Ok, create our ipc frontend */
+	create_thread(ipc_f_end, 1024, "");
+	
+	grab_ioports(0x60, 1);
+	
+	while(1) {
+		wait_for_irq(1);
+		
+		temp = convert(inportb(0x60)); /* grab & convert */
+		
+		if (temp != 0) {
+			inq(&kbd_queue, temp);
 		}
 	}
 }
