@@ -101,17 +101,14 @@ void entry(void) {
 
 	while(1) {
 		thread_num sender;
-		
 		wait_for_irq(1);
 
-		do {
-			scan_code = inportb(0x60);
-			temp = convert(scan_code);
+		scan_code = inportb(0x60);
+		temp = convert(scan_code);
 		
-			if (temp) {
-				receive_ipc(&sender, &code, NULL, 0, NULL, 0);
-				send_ipc(sender, 0, &temp, sizeof(temp), NULL, 0);
-			}
-		} while(temp);
+		if (temp) {
+			receive_ipc(&sender, &code, NULL, 0, NULL, 0);
+			send_ipc(sender, 0, &temp, sizeof(temp), NULL, 0);
+		}
 	}
 }
