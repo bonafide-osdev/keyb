@@ -110,7 +110,7 @@ struct keyb_status {
 
 static void reboot(void)
 {
-	print("Don't have a proper CAD handler yet...\n");
+	printf("Don't have a proper CAD handler yet...\n");
 }
 
 static void do_vc_switch(int tmp)
