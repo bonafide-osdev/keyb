@@ -98,7 +98,9 @@ void entry(void) {
 	u32 code;
 	
 	print("keyb: ready & waiting\n");
-
+	
+  grab_ioports(0x60, 1);
+  
 	while(1) {
 		thread_num sender;
 		wait_for_irq(1);
