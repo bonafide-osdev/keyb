@@ -6,14 +6,27 @@
 
 #define KEYB_BUF_SIZE 64
 
-#define	LEFT_SHIFT	0x2A
-#define	RIGHT_SHIFT	0x36
+#define LEFT_SHIFT	0x2A
+#define RIGHT_SHIFT	0x36
 #define CTRL		0x1D
 #define ALT		0x38
 #define CAPS_LOCK	0x3A
 #define NUM_LOCK	0x45
 #define SCROLL_LOCK	0x46
-#define	DEL		0x53
+#define DEL		0x53
+
+#define KEY_F1		0x80
+#define KEY_F2		(KEY_F1 + 1)
+#define KEY_F3		(KEY_F2 + 1)
+#define KEY_F4		(KEY_F3 + 1)
+#define KEY_F5		(KEY_F4 + 1)
+#define KEY_F6		(KEY_F5 + 1)
+#define KEY_F7		(KEY_F6 + 1)
+#define KEY_F8		(KEY_F7 + 1)
+#define KEY_F9		(KEY_F8 + 1)
+#define KEY_F10		(KEY_F9 + 1)
+#define KEY_F11		(KEY_F10 + 1)
+#define KEY_F12		(KEY_F11 + 1)
 
 /* thanks to Chris Giese for the queue stuff :-)
 	http://my.execpc.com/~geezer */
@@ -71,8 +84,9 @@ static const unsigned char l_map[] = {
 	'\n', 0, 'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', '\'',
 	'`', '\\', '#', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/',
 	0, 0, 0, ' ', 0, 
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, '\\', 0, 0 };
+	KEY_F1,	KEY_F2,	KEY_F3,	KEY_F4,	KEY_F5,KEY_F6,	KEY_F7,	KEY_F8,	KEY_F9,	KEY_F10,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, '\\', KEY_F11, KEY_F12 };
 static const unsigned char u_map[] = { // Shifted
 	0, 0x1B,
 	'!', '"', '\xA3', '$', '%', '^', '&', '*', '(', ')', '_', '+', '\b',
@@ -80,8 +94,9 @@ static const unsigned char u_map[] = { // Shifted
 	'\n', 0, 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '@',
 	'\xAC', '|', '~', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?',
 	0, 0, 0, ' ', 0, 
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, '|', 0, 0 };
+	KEY_F1,	KEY_F2,	KEY_F3,	KEY_F4,	KEY_F5,KEY_F6,	KEY_F7,	KEY_F8,	KEY_F9,	KEY_F10,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, '\\', KEY_F11, KEY_F12 };
 
 struct keyb_status {
 	u32 shifted : 1;
@@ -96,6 +111,15 @@ struct keyb_status {
 static void reboot(void)
 {
 	print("Don't have a proper CAD handler yet...\n");
+}
+
+static void do_vc_switch(int tmp)
+{
+	int console;
+	if((tmp >= KEY_F1 && tmp <= KEY_F10) || (tmp >= KEY_F11 && tmp <= KEY_F12)) {
+		console = tmp - KEY_F1;
+		send_ipc(get_console(), 2, &console, sizeof(int), NULL, 0);
+	}
 }
 
 static unsigned char convert(unsigned int key)
@@ -139,6 +163,12 @@ static unsigned char convert(unsigned int key)
 		temp = u_map[key];
 	else
 		temp = l_map[key];
+	
+	if(((temp >= KEY_F1 && temp <= KEY_F10) 
+			|| (temp >= KEY_F11 && temp <= KEY_F12))) {
+		do_vc_switch(temp);
+		return 0;
+	}
 	return temp;
 }
 
