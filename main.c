@@ -89,8 +89,6 @@ static unsigned char convert(unsigned int key)
 		temp = l_map[key];
 	return temp;
 }
-void send_ipc(thread_num to, u32 code, void * data, size_t size,
-	void * shared_data, size_t shared_size);
 
 void entry(void) {
 	set_ipc_name("keyb");
@@ -105,7 +103,7 @@ void entry(void) {
 		thread_num sender;
 		
 		wait_for_irq(1);
-		
+
 		scan_code = inportb(0x60);
 		temp = convert(scan_code);
 		
