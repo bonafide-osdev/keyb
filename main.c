@@ -3,6 +3,7 @@
 #include "types.h"
 #include "io.h"
 #include "threads.h"
+#include "console.h"
 
 #define KEYB_BUF_SIZE 64
 
@@ -62,7 +63,7 @@ static int deq(queue_t *q, unsigned char *data)
 returns 0 if byte stored in queue,
 else returns -1 if queue is full
 *****************************************************************************/
-static int inq(queue_t *q, unsigned char data)
+static int __attribute__((unused)) inq(queue_t *q, unsigned char data)
 {
 	unsigned i;
 
@@ -202,6 +203,16 @@ static void ipc_f_end(void)
 
 void entry(void) {
 	u8 temp;
+	thread_num console_tn = { INVALID_PID, INVALID_TID };
+	console_keypress_t keypress;
+
+	dprintf("keyb up...\n");
+
+	do
+	{
+		console_tn = find_ipc_name("console");
+		i_give_up();
+	} while (console_tn.pid == INVALID_PID);
 	
 	/* Ok, create our ipc frontend */
 	create_thread(ipc_f_end, 1024, "");
@@ -214,7 +225,10 @@ void entry(void) {
 		temp = convert(inportb(0x60)); /* grab & convert */
 		
 		if (temp != 0) {
-			inq(&kbd_queue, temp);
+			//inq(&kbd_queue, temp);
+			keypress.did = 0;
+			keypress.key = (unsigned char)temp;
+			send_ipc(console_tn, CODE_keypress, &keypress, sizeof(console_keypress_t), NULL, 0);
 		}
 	}
 }
